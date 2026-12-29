@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Chi ha cambiato questo campo?</title>
+<meta name="description" content="Trova i clienti che nel CRM vengono riscritti di continuo da due parti diverse, dice chi è stato e controlla se la correzione ha funzionato. Nel browser, senza caricare niente.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23151c1c'/%3E%3Cpath d='M7 16h18' stroke='%23fff' stroke-width='2'/%3E%3Cpath d='M10 15V7M18 15V7' stroke='%2341c7bb' stroke-width='3'/%3E%3Cpath d='M14 17v8M22 17v8' stroke='%23f08a4b' stroke-width='3'/%3E%3C/svg%3E">
+<style>
+:root { color-scheme: light; --bg: #fff; --band: #f3f5f5; --line: #dde2e2; --edge: #7f8a8a; --ink: #151c1c; --ink-2: #3f4a4a; --muted: #5b6666; --a: #008573; --a-soft: #e2f1ef; --b: #c4541a; --b-soft: #fbece3; --r: 6px; }
+* { box-sizing: border-box; } [hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 15.5px/1.55 "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; font-variant-numeric: tabular-nums; -webkit-text-size-adjust: 100%; }
+h1, h2, h3, p, ul, ol, figure, dl, dd { margin: 0; padding: 0; } ul, ol { list-style: none; } h1, h2, h3, b, th { font-weight: 600; } h1, h2, h3 { text-wrap: balance; }
+button, input, textarea { font: inherit; color: inherit; } a { color: inherit; text-underline-offset: 3px; text-decoration-color: var(--edge); }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.w { width: min(1080px, 100% - 40px); margin-inline: auto; }
+header { border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--bg); z-index: 2; }
+.top { display: flex; align-items: center; gap: 8px 20px; min-height: 56px; } .top h1 { font-size: 16px; margin-right: auto; }
+.lang button { border: 0; background: none; padding: 8px 7px; color: var(--muted); cursor: pointer; } .lang button[aria-pressed=true] { color: var(--ink); font-weight: 600; text-decoration: underline; text-underline-offset: 5px; }
+nav { display: flex; gap: 26px; overflow-x: auto; } nav button { border: 0; background: none; padding: 10px 0 11px; white-space: nowrap; color: var(--muted); cursor: pointer; border-bottom: 3px solid transparent; } nav button:hover { color: var(--ink); } nav button[aria-current] { color: var(--ink); font-weight: 600; border-color: var(--ink); } nav button:nth-of-type(4) { margin-left: auto; }
+.demo { background: var(--band); font-size: 14px; color: var(--ink-2); padding: 8px 0; }
+main { padding: 34px 0 80px; min-height: 70vh; }
+h2 { font-size: 28px; line-height: 1.25; letter-spacing: -.02em; max-width: 44ch; } h2 + p { font-size: 17px; color: var(--ink-2); margin-top: 10px; max-width: 66ch; text-wrap: pretty; }
+h3 { font-size: 17px; margin: 40px 0 12px; } h3 + p { color: var(--ink-2); max-width: 70ch; margin: -6px 0 14px; } .piccolo { font-size: 14px; color: var(--muted); max-width: 76ch; }
+.fatti { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; margin-top: 28px; padding: 18px 0; border-block: 1px solid var(--line); } .fatti b { display: block; font-size: 22px; line-height: 1.3; } .fatti span { color: var(--ink-2); font-size: 14.5px; line-height: 1.4; display: block; }
+.lite { display: grid; grid-template-columns: minmax(0, 1fr) 240px auto; gap: 8px 32px; align-items: center; padding: 20px 0; border-bottom: 1px solid var(--line); } .lite:first-of-type { border-top: 1px solid var(--line); }
+.chi { display: grid; gap: 3px; } .chi span { display: flex; gap: 9px; align-items: baseline; font-weight: 600; overflow-wrap: anywhere; } .chi small, .lite small { color: var(--ink-2); font-size: 14.5px; font-weight: 400; }
+.sw { flex: none; width: 11px; height: 11px; border-radius: 2px; background: var(--a); display: inline-block; } .sw.b { background: var(--b); }
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 42px; padding: 8px 17px; border: 1px solid var(--ink); border-radius: var(--r); background: var(--ink); color: #fff; font-weight: 600; cursor: pointer; text-decoration: none; transition: background .15s, transform .1s; } .btn:hover { background: #344040; } .btn:active { transform: translateY(1px); }
+.btn.alt { background: #fff; color: var(--ink); border-color: #b9c2c2; } .btn.alt:hover { background: var(--band); border-color: var(--edge); } .btn:disabled { background: var(--band); color: var(--muted); border-color: var(--line); cursor: not-allowed; }
+.azioni { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; align-items: center; }
+.scelta { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 26px; } .scelta button { border: 1px solid var(--line); background: #fff; border-radius: var(--r); padding: 8px 13px; cursor: pointer; text-align: left; } .scelta button:hover { border-color: var(--edge); } .scelta button[aria-pressed=true] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); font-weight: 600; }
+.passi { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 22px; } .passi li { background: var(--a-soft); border-radius: var(--r); padding: 12px 14px; } .passi li.b { background: var(--b-soft); } .passi li.n { background: var(--band); } .passi small { display: block; font-size: 13.5px; color: var(--ink-2); } .passi b { display: block; font-size: 18px; line-height: 1.35; } .passi span { font-size: 14px; line-height: 1.35; display: block; overflow-wrap: anywhere; }
+.strisce { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0 18px; align-items: center; } .strisce span { font-size: 14px; } .strisce svg { width: 100%; height: 30px; display: block; } .asse { display: flex; justify-content: space-between; color: var(--muted); font-size: 13.5px; } .leg { display: flex; flex-wrap: wrap; gap: 4px 20px; font-size: 14px; color: var(--ink-2); margin-bottom: 10px; } .leg span { display: flex; gap: 7px; align-items: center; }
+.tab { overflow-x: auto; } table { border-collapse: collapse; width: 100%; font-size: 14.5px; } th, td { text-align: left; padding: 10px 18px 10px 0; vertical-align: top; border-bottom: 1px solid var(--line); } thead th { color: var(--muted); font-weight: 400; font-size: 13.5px; } td.fuori, td.fuori + td { color: var(--muted); }
+.comanda { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; border: 0; padding: 0; margin: 0; } .comanda label { display: flex; gap: 11px; align-items: flex-start; border: 1px solid #b9c2c2; border-radius: var(--r); padding: 14px 16px; cursor: pointer; } .comanda label:hover { border-color: var(--ink); } .comanda label:has(:checked) { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); } .comanda input { margin: 5px 0 0; accent-color: var(--ink); } .comanda b { overflow-wrap: anywhere; }
+.rimedio { background: var(--band); border-radius: var(--r); padding: 18px 20px 20px; margin-top: 14px; } .rimedio ol { display: grid; gap: 8px; margin-top: 6px; list-style: decimal; padding-left: 20px; max-width: 74ch; }
+.pd { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) 170px; gap: 10px 32px; align-items: center; padding: 20px 0; border-bottom: 1px solid var(--line); } .pd:first-of-type { border-top: 1px solid var(--line); } .pd svg { width: 100%; max-width: 400px; display: block; } .esito { font-weight: 600; font-size: 17px; } .esito small { display: block; font-weight: 400; color: var(--ink-2); font-size: 14.5px; }
+.avviso { background: var(--b-soft); border-radius: var(--r); padding: 13px 16px; margin-top: 22px; max-width: 80ch; } .avviso.ok { background: var(--a-soft); }
+label.campo { display: block; font-weight: 600; margin: 24px 0 6px; } label.campo small { display: block; font-weight: 400; color: var(--ink-2); font-size: 14.5px; max-width: 76ch; } textarea { width: 100%; min-height: 132px; padding: 10px 12px; border: 1px solid var(--edge); border-radius: var(--r); font: 13.5px/1.5 Consolas, ui-monospace, monospace; white-space: pre; } input[type=date] { padding: 8px 10px; border: 1px solid var(--edge); border-radius: var(--r); }
+.err { color: #a3260f; font-weight: 600; margin-top: 14px; } .due { display: grid; grid-template-columns: 1fr 1fr; gap: 0 48px; } .due li { padding: 9px 0; border-top: 1px solid var(--line); color: var(--ink-2); } .due li:first-child { border-top: 0; padding-top: 0; }
+.cursore { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin-top: 34px; } .cursore input { accent-color: var(--ink); width: 200px; }
+#annuncio { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+@media (max-width: 760px) { .w { width: calc(100% - 32px); } h2 { font-size: 23px; } h2 + p { font-size: 16px; } .fatti { grid-template-columns: 1fr 1fr; gap: 18px; } .lite, .pd { grid-template-columns: 1fr; } .lite .btn { justify-self: start; } .comanda, .due { grid-template-columns: 1fr; } nav { gap: 20px; } nav button:nth-of-type(4) { margin-left: 0; } .top h1 { font-size: 15px; } .azioni .btn { flex: 1 1 100%; } .strisce { gap: 0 10px; } main { padding-top: 24px; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<header><div class="w"><div class="top"><h1 id="nome"></h1><div class="lang" role="group" aria-label="Lingua / Language"><button type="button" data-lang="en">EN</button><button type="button" data-lang="it">IT</button></div></div><nav id="nav" aria-label="Menu"></nav></div></header>
+<div class="demo" id="demo"><p class="w"></p></div>
+<main class="w" id="main" tabindex="-1"></main>
+<p id="annuncio" role="status"></p>
+<script type="module" src="pagina.js"></script>
+</body>
+</html>
