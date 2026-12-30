@@ -71,9 +71,10 @@ export function leggiStoria(testo) {
 const no = /^(no|n|off|spenta|spento|false|0)$/i;
 export function leggiAutomazioni(testo) {
   if (!testo.trim()) return [];
-  const [testa, ...righe] = tabella(testo), c = (r) => testa.findIndex((x) => r.test(x)), k = [/nome|name/i, /scrive|valor|value|writes/i, /accesa|attiva|enabled|^on$|active/i, /riparte|ripart|re-?enrol/i, /quando|trigger|when/i].map(c);
-  if (k[0] < 0 || k[1] < 0) throw new Errore("automazioni");
-  return righe.map((r) => ({ nome: r[k[0]], valori: r[k[1]].split("|").map((x) => x.trim()).filter(Boolean), accesa: k[2] < 0 || !no.test(r[k[2]]), riparte: k[3] < 0 || !no.test(r[k[3]]), quando: k[4] < 0 ? "" : r[k[4]] })).filter((a) => a.nome);
+  let [testa, ...righe] = tabella(testo); const c = (r) => testa.findIndex((x) => r.test(x)); let k = [/nome|name/i, /scrive|valor|value|writes/i, /accesa|attiva|enabled|^on$|active/i, /riparte|ripart|re-?enrol/i, /quando|trigger|when/i].map(c);
+  if (k.every((x) => x < 0) && testa.length !== 2) { righe = [testa, ...righe]; k = [0, 1, 2, 3, 4].map((x) => (x < testa.length ? x : -1)); }      // senza titoli vale l'ordine: nome, scrive, accesa, riparte, quando
+  else if (k[0] < 0 || k[1] < 0) throw new Errore("automazioni");
+  return righe.map((r) => ({ nome: r[k[0]], valori: (r[k[1]] || "").split("|").map((x) => x.trim()).filter(Boolean), accesa: k[2] < 0 || !no.test(r[k[2]]), riparte: k[3] < 0 || !no.test(r[k[3]]), quando: k[4] < 0 ? "" : r[k[4]] })).filter((a) => a.nome);
 }
 
 // ---------- trovare i conflitti ----------

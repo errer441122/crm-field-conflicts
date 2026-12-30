@@ -65,6 +65,8 @@ test("file sbagliati: si ferma e dice perché", () => {
   assert.equal(cod(""), "vuoto"); assert.equal(cod("a,b\n1,2"), "nessuna-data"); assert.equal(cod("Record ID,Value,Date\n1,A,2026-01-01"), "nessuna-origine"); assert.equal(cod("Record ID,Value,Date,Value,Date\n1,A,2026-01-02,B,2026-01-01"), "nessuna-origine");
   assert.equal(cod("Record ID,Value,Date,Source\n1,A,03/04/2026 10:00,API"), "date"); assert.equal(R.leggiStoria("Record ID,Value,Date,Source\n1,A,29/12/2026 10:00,API").cambi[0].quando, Date.UTC(2026, 11, 29, 10)); assert.equal(R.leggiStoria("Record ID,Value,Date,Source\n1,A,12/29/2026 10:00,API").cambi[0].quando, Date.UTC(2026, 11, 29, 10));
   assert.throws(() => R.leggiAutomazioni("a,b\n1,2"), { codice: "automazioni" });
+  assert.deepEqual(R.leggiAutomazioni("Assegna per zona").map((x) => [x.nome, x.valori, x.accesa]), [["Assegna per zona", [], true]]);      // basta il nome
+  assert.deepEqual(R.leggiAutomazioni("Turni;Anna|Luca;no\nZona;*;sì").map((x) => [x.nome, x.valori.length, x.accesa]), [["Turni", 2, false], ["Zona", 1, true]]);      // senza titoli vale l'ordine
 });
 test("virgolette, a capo dentro le celle, e niente formule nel file da riaprire", () => { const r = [["a,b", 'c"d', "e\nf"]]; assert.deepEqual(R.tabella(R.csv(r)), r); assert.equal(R.csv([["=1+1"]]), "'=1+1\r\n"); });
 test("da rimettere solo se l'ultima parola è dell'altro", () => {
