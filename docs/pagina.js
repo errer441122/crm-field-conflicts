@@ -1,19 +1,22 @@
 import * as R from "./regole.js";
 import * as A from "./azienda.js";
+import * as D from "./richieste.js";
 import { TESTI } from "./testi.js";
 const $ = (s) => document.querySelector(s), esc = (x) => String(x).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-const vuota = () => ({ cambi: null, automazioni: null, esempio: true, scelto: 0, comanda: {}, tolta: false, tutti: false, giorno: "", scartate: 0, prova: null, fatte: {} });
+// tre mondi: le richieste vere (si apre così), l'azienda inventata per provare la correzione, il file di chi usa la pagina
+const vuota = (mondo = "vera") => ({ cambi: null, automazioni: null, vera: mondo === "vera", esempio: mondo === "inventata", scelto: 0, comanda: {}, tolta: false, tutti: false, giorno: "", scartate: 0, prova: null, fatte: {} });
 let lingua = new URLSearchParams(location.search).get("lang") || (navigator.language.startsWith("it") ? "it" : "en"); if (!TESTI[lingua]) lingua = "en";
-let S = { ...vuota(), volte: R.BASE.volte }, bozza = { storia: "", automazioni: "" }, errore = "", T, a;
-const data = (q, o) => new Intl.DateTimeFormat(lingua === "it" ? "it-IT" : "en-GB", { timeZone: "UTC", ...o }).format(q), giorno = (q) => data(q, { day: "numeric", month: "short" }), ora = (q) => data(q, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+let S = { ...vuota(new URLSearchParams(location.search).get("dati") === "inventati" ? "inventata" : "vera"), volte: R.BASE.volte }, bozza = { storia: "", automazioni: "" }, errore = "", T, a;
+const testi = () => (S.vera ? { ...TESTI[lingua], ...TESTI[lingua].vera } : TESTI[lingua]);
+const data = (q, o) => new Intl.DateTimeFormat(lingua === "it" ? "it-IT" : "en-GB", { timeZone: "UTC", ...o }).format(q), giorno = (q) => data(q, { day: "numeric", month: "short" }), ora = (q) => data(q, { day: "numeric", month: "short", ...(S.vera ? { year: "numeric" } : {}), hour: "2-digit", minute: "2-digit" });
 const annuncia = (t) => { $("#annuncio").textContent = ""; setTimeout(() => { $("#annuncio").textContent = t; }, 30); };
 
 const demo = (o) => R.leggiStoria(R.csv([A.TESTA[lingua], ...A.storia(lingua, o)])).cambi, demoAuto = () => R.leggiAutomazioni(R.csv([A.NOMI[lingua].testa, ...A.NOMI[lingua].automazioni]));
 const nome = (l) => (l.nomi.length ? l.nomi.map((x) => T.fra(x)).join(T.oppure) : T.tipo[l.tipo]);
 const grande = (l) => (l.nomi.length ? l.nomi.join(T.oppure) : T.prefisso[l.tipo]), sw = (n) => `<i class="sw ${n ? "b" : ""}"></i>`;
-const autore = (l, n) => `<span class="autore">${sw(n)}<span><b>${esc(grande(l))}</b>${l.nomi.length ? `<small>${T.prefisso[l.tipo]}</small>` : ""}</span></span>`;
+const autore = (l, n) => `<span class="autore">${sw(n)}<span><b>${esc(grande(l))}</b>${l.nomi.length && l.tipo !== "valore" ? `<small>${T.prefisso[l.tipo]}</small>` : ""}</span></span>`;
 const coppia = (c) => `<span class="coppia">${autore(c.lati[0], 0)}<em>${T.contro}</em>${autore(c.lati[1], 1)}</span>`;
-const abitudine = (l, volte) => (l.reagisce ? T.reagisce(T.tempo(l.ritardo)) : l.ora !== null ? T.orario(l.ora) : T.scrive(volte));
+const abitudine = (l, volte) => (S.vera && l.ritardo !== null ? T.torna2(T.tempo(l.ritardo)) : l.reagisce ? T.reagisce(T.tempo(l.ritardo)) : l.ora !== null ? T.orario(l.ora) : T.scrive(volte));
 
 // colonne: quanti cambi annullati in ogni pezzo del periodo. taglio = dopo quante colonne c'è la correzione
 function colonne(casi, da, al, n, taglio, etichetta, max) {
@@ -22,50 +25,59 @@ function colonne(casi, da, al, n, taglio, etichetta, max) {
   return `<svg viewBox="0 0 ${W} ${H + (taglio ? 18 : 0)}" role="img" aria-label="${esc(etichetta)}: ${v.join(", ")}">${v.map((x, k) => { const h = x ? Math.max(2, (x / alto) * (H - 14)) : 0; return `<rect x="${k * L + 1}" y="${H - h}" width="${L - 2}" height="${h}" rx="2" style="--k:${k}" fill="${taglio && k >= taglio ? "#eceef2" : "#5b616f"}"><title>${giorno(da + k * passo)}: ${x}</title></rect>${taglio ? `<text x="${k * L + L / 2}" y="${H - h - 4}" font-size="10" text-anchor="middle" fill="#b7bbc6">${x}</text>` : ""}`; }).join("")}<path d="M0 ${H}H${W}" stroke="#5b616f"/>${taglio ? `<path d="M${taglio * L} 0V${H + 4}" stroke="#b7bbc6" stroke-dasharray="3 3"/><text x="${taglio * L}" y="${H + 16}" font-size="10" text-anchor="middle" fill="#b7bbc6">${esc(T.correzione)}</text>` : ""}</svg>`;
 }
 const periodo = () => { const da = a.conflitti.length ? Math.min(...a.conflitti.map((c) => c.casi[0].tolto.quando)) : a.dal; return [da, a.al]; };
+const finestra = (c, id, ids = [id]) => { if (!S.vera) return periodo(); const inizio = (i) => a.per.get(i)[0].quando, dura = ids.map((i) => c.casi.findLast((x) => x.id === i).torna.quando - inizio(i)); return [inizio(id), inizio(id) + Math.max(...dura)]; };
+const inOrdine = (c) => { if (!S.vera) return c.contatti; const n = {}; c.casi.forEach((x) => { n[x.id] = (n[x.id] || 0) + 1; }); return c.contatti.toSorted((x, y) => n[y] - n[x]); }, righe = (c) => (S.tutti ? inOrdine(c) : inOrdine(c).slice(0, 6));
 // quando sono i cambi di mese dentro il periodo: servono da righe verticali
 const mesi = (da, al) => { const v = [], d = new Date(da); for (let m = d.getUTCMonth() + 1; ; m++) { const q = Date.UTC(d.getUTCFullYear(), m, 1); if (q >= al) return v; v.push([q, ((q - da) / (al - da)) * 100]); } };
 // la vita di un contatto: linea in alto quando vale quello che scrive il primo, in basso quando vale quello del secondo
-function traccia(c, id, da, al) {
-  const casi = c.casi.filter((x) => x.id === id), segni = new Map(), x = (q) => ((q - da) / (al - da || 1)) * 100; casi.forEach((k) => { segni.set(k.tolto.quando, [1 - k.vince, k.tolto.valore]); segni.set(k.torna.quando, [k.vince, k.torna.valore]); });
-  const s = [...segni].sort((m, n) => m[0] - n[0]).map(([q, [n, v]]) => [q, n, v]), y = (n) => (n ? 34 : 6);
+function traccia(c, id, da, al, relativa) {
+  const casi = c.casi.filter((x) => x.id === id), segni = new Map(), x = (q) => ((q - da) / (al - da || 1)) * 100; casi.forEach((k) => { segni.set(k.tolto.quando, [1 - k.vince, k.tolto]); segni.set(k.torna.quando, [k.vince, k.torna]); });
+  const s = [...segni].sort((m, n) => m[0] - n[0]).map(([q, [n, v]]) => [q, n, v]), fine = S.vera ? x(s.at(-1)[0]).toFixed(2) : 100, y = (n) => (n ? 34 : 6);
   const veloce = (c.lati[1].ritardo ?? Infinity) < (c.lati[0].ritardo ?? Infinity) ? 1 : 0, giri = casi.map((k, i) => [k, i]).filter(([k]) => k.vince === veloce);
-  return { segni: s.length, passi: s.map(([q, n, v]) => ({ quando: q, lato: n, valore: v, x: x(q) })), giri: giri.length ? giri.map(([k]) => k) : casi, html: `<svg viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true">${mesi(da, al).map(([, p]) => `<path d="M${p} 0V40" stroke="#2c303b" vector-effect="non-scaling-stroke"/>`).join("")}<path d="M0 ${y(1 - s[0][1])}${s.map(([q, n]) => `H${x(q).toFixed(2)}V${y(n)}`).join("")}H100" fill="none" stroke="#7f8594" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg>${s.map(([q, n]) => `<i class="sw ${n ? "b" : ""}" style="left:${x(q).toFixed(2)}%;--d:${(x(q) / 100).toFixed(2)}"></i>`).join("")}` };
+  return { segni: s.length, passi: s.map(([q, n, v]) => ({ quando: q, lato: n, valore: v.valore, chi: v.autore.nome, x: x(q) })), giri: giri.length ? giri.map(([k]) => k) : casi, html: `<svg viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true">${(relativa ? [] : mesi(da, al)).map(([, p]) => `<path d="M${p} 0V40" stroke="#2c303b" vector-effect="non-scaling-stroke"/>`).join("")}<path d="M0 ${y(1 - s[0][1])}${s.map(([q, n]) => `H${x(q).toFixed(2)}V${y(n)}`).join("")}H${fine}" fill="none" stroke="#7f8594" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg>${s.map(([q, n]) => `<i class="sw ${n ? "b" : ""}" style="left:${x(q).toFixed(2)}%;--d:${(x(q) / 100).toFixed(2)}"></i>`).join("")}` };
 }
-const asse = (da, al) => `<div class="asse" aria-hidden="true"><span style="left:0">${giorno(da)}</span>${mesi(da, al).filter(([, p]) => p > 14 && p < 82).map(([q, p]) => `<span class="mese" style="left:${p}%">${data(q, { month: "short" })}</span>`).join("")}<span style="right:0">${giorno(al)}</span></div>`;
-const lettura = (c, k) => { const pezzo = (n, v) => `<span class="autore">${sw(n)}<span>${esc(grande(c.lati[n]))} <b>${esc(v || T.vuoto)}</b></span></span>`; return `<b>${esc(k.nome)}</b><span>${ora(k.tolto.quando)}</span>${pezzo(1 - k.vince, k.tolto.valore)}<span>${T.dopoT(T.tempo(k.dopo))}</span>${pezzo(k.vince, k.torna.valore)}`; };
-const racconto = (c, p, n) => `<time>${ora(p.quando)}</time><span>${esc(grande(c.lati[p.lato]))} ${T.casoScrive} <b>${esc(p.valore || T.vuoto)}</b></span><span class="quanti">${T.cambi(n)}</span>`;
-const protagonista = () => { const c = a.conflitti[0], id = c.casi.at(-1).id, [da, al] = periodo(); return { c, id, da, al, tr: traccia(c, id, da, al) }; };
+const asse = (da, al, relativa) => `<div class="asse" aria-hidden="true"><span style="left:0">${relativa ? T.giornoN(0) : giorno(da)}</span>${(relativa ? [] : mesi(da, al)).filter(([, p]) => p > 14 && p < 82).map(([q, p]) => `<span class="mese" style="left:${p}%">${data(q, { month: "short" })}</span>`).join("")}<span style="right:0">${relativa ? T.giornoN(Math.round((al - da) / R.GIORNO)) : giorno(al)}</span></div>`;
+const lettura = (c, k) => { const pezzo = (n, v) => `<span class="autore">${sw(n)}<span>${S.vera ? `${esc(v.autore.nome)} ${T.casoScrive}` : esc(grande(c.lati[n]))} <b>${esc(v.valore || T.vuoto)}</b></span></span>`; return `<b>${esc(k.nome)}</b><span>${ora(k.tolto.quando)}</span>${pezzo(1 - k.vince, k.tolto)}<span>${T.dopoT(T.tempo(k.dopo))}</span>${pezzo(k.vince, k.torna)}`; };
+const racconto = (c, p, n) => `<time>${ora(p.quando)}</time><span>${esc(S.vera ? p.chi : grande(c.lati[p.lato]))} ${T.casoScrive} <b>${esc(p.valore || T.vuoto)}</b></span><span class="quanti">${T.cambi(n)}</span>`;
+const protagonista = () => { const c = a.conflitti[0], id = S.vera ? inOrdine(c).find((x) => new Set(a.per.get(x).map((y) => y.valore)).size === 2) : c.casi.at(-1).id, [da, al] = finestra(c, id); return { c, id, da, al, tr: traccia(c, id, da, al) }; };
+const PRIME = 6, visibili = () => a.conflitti.map((c, i) => [c, i]).filter(([, i]) => i < PRIME || i === S.scelto);
 // un punto per contatto: prima quelli di ogni coppia, poi tutti gli altri
 function punti() {
-  const k = Math.ceil(a.totale / 600), coppie = a.conflitti.map((c) => Math.max(1, Math.round(c.contatti.length / k))), altri = Math.max(0, Math.round((a.totale - a.contatti) / k));      // ponytail: oltre 600 contatti un punto ne vale piu' di uno
-  return `<div class="punti" aria-hidden="true">${[...coppie.flatMap((n, i) => Array(n).fill(i === S.scelto ? "si" : "altra")), ...Array(altri).fill("")].map((x, i) => `<i class="${x}" style="--k:${i}"></i>`).join("")}</div><figcaption>${T.punti(k, S.esempio)}</figcaption>`;
+  const k = Math.ceil(a.totale / 600), coppie = visibili().map(([c, i]) => [i, Math.max(1, Math.round(c.contatti.length / k))]), resto = Math.max(0, Math.round(a.contatti / k) - coppie.reduce((s, [, n]) => s + n, 0)), altri = Math.max(0, Math.round((a.totale - a.contatti) / k));      // ponytail: oltre 600 contatti un punto ne vale piu' di uno
+  return `<div class="punti" aria-hidden="true">${[...coppie.flatMap(([i, n]) => Array(n).fill(i === S.scelto ? "si" : "altra")), ...Array(resto).fill("altra"), ...Array(altri).fill("")].map((x, i) => `<i class="${x}" style="--k:${i}"></i>`).join("")}</div><figcaption>${T.punti(k, S.esempio)}</figcaption>`;
 }
-const settimane = () => { const [da, al] = periodo(); return Math.max(1, Math.round((al - da) / (7 * R.GIORNO))); };
+const settimane = ([da, al] = periodo()) => { return Math.max(1, Math.round((al - da) / (7 * R.GIORNO))); };
 
 const V = {
   // che cos'è, con un cliente vero dell'esempio, e come si usa
   inizio() {
     const { c, id, tr, da, al } = protagonista(), u = tr.passi.at(-1), fonte = (n) => `<div class="fonte f${n}">${autore(c.lati[n], n)}</div><span class="filo l${n}"><span class="impulso">${sw(n)}</span></span>`;
     return `<section class="hero col"><h1>${T.h1}</h1><p>${T.sotto1}</p><div class="azioni"><a class="btn" href="#esempio">${T.guardaEs}</a><a class="btn alt" href="#file">${T.usa}</a></div></section>
-<figure class="fig caso" data-fig="caso"><div class="scena">${fonte(1)}<div class="scheda"><b>${T.casoCliente} ${esc(a.per.get(id)[0].nome)}</b><span>${T.casoCampo}</span><strong class="v ${u.lato ? "b" : ""}">${esc(u.valore)}</strong></div>${fonte(0)}</div>
-<div class="racconto">${racconto(c, u, tr.segni)}</div><div class="traccia">${tr.html}</div>${asse(da, al)}<figcaption>${T.casoSotto(tr.segni, settimane())} <button class="link" data-rivedi>${T.rivedi}</button></figcaption></figure>
+<figure class="fig caso ${S.vera ? "esce" : ""}" data-fig="caso"><div class="scena">${fonte(1)}<div class="scheda"><b>${T.casoCliente} ${esc(a.per.get(id)[0].nome)}</b><span>${T.casoCampo}</span><strong class="v ${u.lato ? "b" : ""}">${esc(u.valore)}</strong></div>${fonte(0)}</div>
+<div class="racconto">${racconto(c, u, tr.segni)}</div><div class="traccia">${tr.html}</div>${asse(da, al)}<figcaption>${T.casoSotto(tr.segni, settimane([da, al]))} <button class="link" data-rivedi>${T.rivedi}</button></figcaption></figure>
 <section class="usi col"><h2>${T.comeUsi}</h2><p>${T.comeUsiPerche}</p><ol>${T.passi.map(([t, d]) => `<li><h3>${t}</h3><p>${d}</p></li>`).join("")}</ol></section>`;
   },
   trova() {
     const avvisi = `${a.tagliati ? `<p class="avviso">${T.tagliati(a.tagliati)}</p>` : ""}${S.scartate ? `<p class="avviso">${T.scartate(S.scartate)}</p>` : ""}`;
     if (!a.conflitti.length) return `<section class="passo col"><h2>${T.nessuno}</h2><p>${T.nessunoSotto(a.totale, a.cambi, S.esempio)}</p>${avvisi}</section>`;
-    return `<section class="passo col"><h2>${T.h(a.contatti, a.totale, S.esempio)}</h2><p>${T.sotto(a.conflitti.length, a.annullati, settimane())}</p>${avvisi}</section><figure class="fig" data-fig="trova">${punti()}</figure>
-<div class="scelte">${a.conflitti.map((c, k) => `<button aria-pressed="${k === S.scelto}" data-scegli="${k}">${coppia(c)}<span class="conto"><i class="${k === S.scelto ? "si" : "altra"}"></i><span><b>${T.cl(c.contatti.length, S.esempio)}</b>, ${T.quante(c.casi.length)}</span></span></button>`).join("")}</div>`;
+    return `<section class="passo col"><h2>${T.h(a.contatti, a.totale, S.esempio)}</h2><p>${T.sotto(a.conflitti.length, a.annullati, settimane())}${a.conflitti.length > PRIME ? T.prime(PRIME) : ""}</p>${avvisi}</section><figure class="fig" data-fig="trova">${punti()}</figure>
+<div class="scelte">${visibili().map(([c, k]) => `<button aria-pressed="${k === S.scelto}" data-scegli="${k}">${coppia(c)}<span class="conto"><i class="${k === S.scelto ? "si" : "altra"}"></i><span><b>${T.cl(c.contatti.length, S.esempio)}</b>, ${T.quante(c.casi.length)}</span></span></button>`).join("")}</div>`;
   },
   chi() {
-    const c = a.conflitti[S.scelto], [da, al] = periodo(), mostra = S.tutti ? c.contatti : c.contatti.slice(0, 6);
+    const c = a.conflitti[S.scelto], mostra = righe(c), di = (id) => finestra(c, id, mostra), [da, al] = di(mostra[0]);
     return `<section class="passo col"><h2>${T.chi}</h2></section><figure class="fig" data-fig="chi"><div class="due-lati">${c.lati.map((l, n) => `<div class="lato ${n ? "b" : ""}">${autore(l, n)}<p>${n ? T.basso : T.alto}. ${esc(abitudine(l, c.casi.length))}</p></div>`).join("")}</div>
 <div class="lettura" id="lettura">${lettura(c, traccia(c, mostra[0], da, al).giri.at(-1))}</div>
-<div class="strisce">${mostra.map((id, r) => { const t = traccia(c, id, da, al), k = t.giri.at(-1); return `<div class="riga" style="--r:${r}"><span>${esc(k.nome)}</span><div class="traccia" role="slider" tabindex="0" data-riga="${esc(id)}" aria-label="${esc(k.nome)}" aria-valuemin="1" aria-valuemax="${t.giri.length}" aria-valuenow="${t.giri.length}" aria-valuetext="${T.cambi(t.segni)}">${t.html}</div><small>${T.cambi(t.segni)}</small></div>`; }).join("")}<div class="riga"><span></span>${asse(da, al)}<small></small></div></div>
+<div class="strisce">${mostra.map((id, r) => { const t = traccia(c, id, ...di(id), S.vera), k = t.giri.at(-1); return `<div class="riga" style="--r:${r}"><span>${esc(k.nome)}</span><div class="traccia" role="slider" tabindex="0" data-riga="${esc(id)}" aria-label="${esc(k.nome)}" aria-valuemin="1" aria-valuemax="${t.giri.length}" aria-valuenow="${t.giri.length}" aria-valuetext="${T.cambi(t.segni)}">${t.html}</div><small>${T.cambi(t.segni)}</small></div>`; }).join("")}<div class="riga"><span></span>${asse(da, al, S.vera)}<small></small></div></div>
 <figcaption>${T.strisce(S.esempio)}</figcaption>${c.contatti.length > mostra.length ? `<div class="azioni"><button class="btn alt" data-tutti>${T.altri(c.contatti.length - mostra.length, S.esempio)}</button></div>` : ""}</figure><div class="col">
 ${c.lati.map((l, n) => { if (l.tipo !== "automazione" || l.certezza === "certo") return "";
     const v = [...new Set(c.casi.map((x) => (x.vince === n ? x.torna.valore : x.tolto.valore)))], p = R.sospette(v[0], true, S.automazioni).perche.map((x) => ({ ...x, esclusa: v.some((y) => !R.sospette(y, true, [x]).perche[0].esclusa) ? "" : x.esclusa }));
     return `<details ${l.certezza === "dedotto" ? "" : "open"}><summary>${T.quale}</summary><p>${T.qualePerche(esc(v.slice(0, 4).map((x) => x || T.vuoto).join(", ")))}</p>${p.length ? `<div class="tab"><table><thead><tr>${T.tab.map((x) => `<th>${x}</th>`).join("")}</tr></thead><tbody>${p.map((x) => `<tr class="${x.esclusa ? "fuori" : ""}"><td>${esc(x.nome)}</td><td>${esc(x.quando)}</td><td>${T.esclusa[x.esclusa]}</td></tr>`).join("")}</tbody></table></div>` : ""}<p>${l.certezza === "ignoto" ? T.certezza.ignoto : T.certezza[l.certezza](esc(l.nomi.join(", ")))}</p></details>`; }).join("")}</div>`;
+  },
+  // solo per le richieste vere: quanto restano aperte, e perché qui la correzione non si può provare
+  oltre() {
+    const max = Math.max(...D.DURATE.map((d) => d.giorni));
+    return `<section class="passo col"><h2>${T.durataH}</h2><p>${T.durataP}</p></section><figure class="fig" data-fig="durate"><div class="durate">${D.DURATE.map((d, i) => `<span>${T.durataChi[i]}<small>${T.cl(d.quante)}</small></span><i class="${i === 2 ? "si" : ""}" style="width:${(d.giorni / max) * 100}%;--k:${i}"></i><b>${T.giorni(d.giorni)}</b>`).join("")}</div><figcaption>${T.durataSotto}</figcaption></figure>
+<section class="passo col"><h2>${T.poiH}</h2><p>${T.poiP}</p><div class="azioni"><button class="btn" data-mondo="inventata">${T.vaiHubspot}</button></div></section>`;
   },
   decidi() {
     const c = a.conflitti[S.scelto], padrone = S.comanda[c.chiave], rim = padrone === undefined ? [] : R.daRimettere(c, a.per, padrone), altro = c.lati[1 - (padrone ?? 0)];
@@ -100,11 +112,11 @@ ${ok && doveSta >= 0 ? `<div class="azioni col"><button class="btn" data-prossim
   come: () => `<details class="regole col" id="regole" ${S.regole ? "open" : ""}><summary>${T.come}</summary><p>${T.comeSotto}</p><label class="cursore">${T.soglia} <input type="range" id="volte" min="1" max="10" value="${S.volte}"> <output>${T.volte(S.volte)}</output></label><div class="due">${[[T.comeA, T.comeAL], [T.comeB, T.comeBL]].map(([t, l]) => `<div><h3>${t}</h3><ul>${l.map((x) => `<li>${x}</li>`).join("")}</ul></div>`).join("")}</div>${a.veloci.length ? `<h3>${T.veloci}</h3><p>${T.velociCosa(new Set(a.veloci.map((x) => x.id)).size, S.esempio)}</p>` : ""}</details>`,
 };
 
-function calcola() { if (S.esempio) { S.cambi = demo({}); S.automazioni = demoAuto(); } a = R.analizza(S.cambi, S.automazioni, { volte: S.volte }); if (S.scelto >= a.conflitti.length) S.scelto = 0; }
+function calcola() { if (S.vera) S.cambi = D.cambi(TESTI[lingua].vera.squadra, TESTI[lingua].vera.utente); if (S.esempio) { S.cambi = demo({}); S.automazioni = demoAuto(); } a = R.analizza(S.cambi, S.automazioni || [], { volte: S.volte, ...(S.vera ? { perValore: true, altri: D.TOTALE - D.TENUTE } : {}) }); if (S.scelto >= a.conflitti.length) S.scelto = 0; }
 function disegna() {
-  T = TESTI[lingua]; document.documentElement.lang = lingua; document.title = T.titolo; $("#nome").textContent = T.titolo; $("#usa").textContent = T.usa;
+  T = testi(); document.documentElement.lang = lingua; document.title = T.titolo; $("#nome").textContent = T.titolo; $("#usa").textContent = T.usa;
   document.querySelectorAll("[data-lang]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.lang === lingua));
-  $("#main").innerHTML = `${S.esempio && a.conflitti.length ? V.inizio() : ""}<div id="esempio"><p class="demo col">${S.esempio ? T.demo : `${T.tuo} <button class="link" data-torna>${T.torna}</button>`}</p>${V.trova()}${a.conflitti.length ? V.chi() + V.decidi() + V.fine() : ""}</div>${V.file()}${V.come()}`;
+  $("#main").innerHTML = `${(S.esempio || S.vera) && a.conflitti.length ? V.inizio() : ""}<div id="esempio"><p class="demo col">${S.vera ? `${T.demo} <button class="link" data-mondo="inventata">${T.vaiHubspot}</button>` : S.esempio ? `${T.demo} <button class="link" data-mondo="vera">${T.vaiVeri}</button>` : `${T.tuo} <button class="link" data-torna>${T.torna}</button>`}</p>${V.trova()}${a.conflitti.length ? V.chi() + (S.vera ? V.oltre() : V.decidi() + V.fine()) : ""}</div>${V.file()}${V.come()}`;
   document.querySelectorAll("[data-fig]").forEach((f) => { if (fermo.matches || viste.has(f.dataset.fig)) return f.classList.add("ferma"); f.classList.add("attesa"); occhio.observe(f); });
 }
 // ogni figura si costruisce quando ci arrivi, una volta sola: i clic successivi non la fanno ripartire, a meno che cambi quello che mostra
@@ -126,7 +138,7 @@ async function recita(f) {
 }
 const mostra = (s) => { const e = $(s); e.setAttribute("tabindex", "-1"); e.focus({ preventScroll: true }); e.closest("section").scrollIntoView({ block: "start" }); annuncia(e.textContent); };
 function apri() {
-  try { const { cambi, scartate } = R.leggiStoria(bozza.storia), automazioni = R.leggiAutomazioni(bozza.automazioni); errore = ""; S = { ...vuota(), volte: S.volte, cambi, scartate, automazioni, esempio: false }; viste.clear(); calcola(); disegna(); mostra("#esempio h2"); $("#esempio").scrollIntoView({ block: "start" }); }
+  try { const { cambi, scartate } = R.leggiStoria(bozza.storia), automazioni = R.leggiAutomazioni(bozza.automazioni); errore = ""; S = { ...vuota("tua"), volte: S.volte, cambi, scartate, automazioni }; viste.clear(); calcola(); disegna(); mostra("#esempio h2"); $("#esempio").scrollIntoView({ block: "start" }); }
   catch (x) { if (!x.codice) throw x; errore = T.errori[x.codice]; $("#err").textContent = errore; $("#err").scrollIntoView({ block: "center" }); }
 }
 const scaricaFile = (nome, righe) => { const l = document.createElement("a"); l.href = URL.createObjectURL(new Blob(["\uFEFF" + R.csv(righe)], { type: "text/csv" })); l.download = nome; l.click(); setTimeout(() => URL.revokeObjectURL(l.href), 1e3); };
@@ -134,7 +146,8 @@ const scaricaFile = (nome, righe) => { const l = document.createElement("a"); l.
 document.addEventListener("click", (e) => {
   const b = e.target.closest("button"); if (!b) return; const d = b.dataset;
   if ("rivedi" in d) { if (turno) turno++; else recita(b.closest("figure")); }      // un clic la ferma sulla fine, un altro la fa ripartire
-  else if (d.lang) { lingua = d.lang; const u = new URL(location); u.searchParams.set("lang", lingua); history.replaceState(null, "", u); T = TESTI[lingua]; if (S.esempio) S = { ...S, comanda: {}, prova: null, fatte: {} }; errore = ""; calcola(); disegna(); }
+  else if (d.mondo) { S = { ...vuota(d.mondo), volte: S.volte }; errore = ""; viste.clear(); calcola(); disegna(); mostra("#esempio h2"); $("#esempio").scrollIntoView({ block: "start" }); }
+  else if (d.lang) { lingua = d.lang; const u = new URL(location); u.searchParams.set("lang", lingua); history.replaceState(null, "", u); T = testi(); if (S.esempio) S = { ...S, comanda: {}, prova: null, fatte: {} }; errore = ""; calcola(); disegna(); }
   else if (d.scegli) { S = { ...S, scelto: +d.scegli, tutti: false, tolta: false }; viste.delete("chi"); disegna(); $(`[data-scegli="${d.scegli}"]`).focus(); }
   else if (d.prossimo) { S = { ...S, scelto: +d.prossimo, tutti: false, tolta: false }; viste.delete("chi"); disegna(); mostra("#comanda-t"); }
   else if ("elenco" in d) { $("#d-autom").open = true; $("#automazioni").focus({ preventScroll: true }); $("#d-autom").scrollIntoView({ block: "center" }); }
@@ -161,11 +174,11 @@ document.addEventListener("change", async (e) => {
 });
 // il grafico si legge con il mouse, con il dito o con le frecce
 function leggi(e, k) {
-  const c = a.conflitti[S.scelto], [da, al] = periodo(), t = traccia(c, e.dataset.riga, da, al); k = Math.max(0, Math.min(t.giri.length - 1, typeof k === "function" ? k(t.giri, da, al) : k)); const x = t.giri[k];
+  const c = a.conflitti[S.scelto], [da, al] = finestra(c, e.dataset.riga, righe(c)), t = traccia(c, e.dataset.riga, da, al, S.vera); k = Math.max(0, Math.min(t.giri.length - 1, typeof k === "function" ? k(t.giri, da, al) : k)); const x = t.giri[k];
   document.querySelectorAll(".traccia[data-riga]").forEach((r) => r.style.removeProperty("--x")); e.style.setProperty("--x", `${((x.tolto.quando - da) / (al - da || 1)) * 100}%`); $("#lettura").innerHTML = lettura(c, x);
   e.setAttribute("aria-valuenow", k + 1); e.setAttribute("aria-valuetext", $("#lettura").innerText.replace(/\s+/g, " "));
 }
 for (const tipo of ["pointermove", "pointerdown"]) document.addEventListener(tipo, (e) => { const r = e.target.closest?.("[data-riga]"); if (!r) return; const b = r.getBoundingClientRect(), p = (e.clientX - b.left) / b.width; leggi(r, (g, da, al) => { const d = g.map((x) => Math.abs((x.tolto.quando - da) / (al - da || 1) - p)); return d.indexOf(Math.min(...d)); }); });
 document.addEventListener("keydown", (e) => { const r = e.target.closest?.("[data-riga]"), passo = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1, Home: -999, End: 999 }[e.key]; if (!r || !passo) return; e.preventDefault(); leggi(r, +r.getAttribute("aria-valuenow") - 1 + passo); });
 document.addEventListener("focusin", (e) => { if (e.target.matches?.("[data-riga]:focus-visible")) leggi(e.target, +e.target.getAttribute("aria-valuenow") - 1); });
-T = TESTI[lingua]; calcola(); disegna();
+T = testi(); calcola(); disegna();

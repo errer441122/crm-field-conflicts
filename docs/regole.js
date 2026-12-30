@@ -124,6 +124,7 @@ function chi(cambio, ripetuto, automazioni) {
 export const chiave = (x) => `${x.tipo}:${x.nomi.join("|")}`;
 const ORDINE = ["automazione", "collegamento", "importazione", "modulo", "persona", "altro", "ignoto"];
 
+// perValore: le coppie sono i due valori che si alternano (due squadre) e non chi li scrive. altri: contatti senza ritorni, lasciati fuori dal file
 export function analizza(cambi, automazioni = [], opzioni = {}) {
   const o = { ...BASE, ...opzioni }, per = storie(cambi), righe = {}, gruppi = new Map(), veloci = new Map(); let nCambi = 0, nAnnullati = 0; const contatti = new Set();
   for (const c of cambi) righe[c.id] = (righe[c.id] || 0) + 1;
@@ -139,7 +140,7 @@ export function analizza(cambi, automazioni = [], opzioni = {}) {
     contatti.add(id); nAnnullati += a.length;
     const quante = {}; for (const x of a) for (const c of [x.tolto, x.torna]) if (c.autore.tipo === "automazione") quante[c.valore.toLowerCase()] = (quante[c.valore.toLowerCase()] || new Set()).add(c.quando);
     for (const x of a) {
-      const lati = [x.tolto, x.torna].map((c) => chi(c, quante[c.valore.toLowerCase()]?.size > 1, automazioni)), [p, q] = lati.toSorted((m, n) => ORDINE.indexOf(m.tipo) - ORDINE.indexOf(n.tipo) || chiave(m).localeCompare(chiave(n))), k = `${chiave(p)} / ${chiave(q)}`;
+      const lati = [x.tolto, x.torna].map((c) => (o.perValore ? { tipo: "valore", nomi: [c.valore], certezza: "certo" } : chi(c, quante[c.valore.toLowerCase()]?.size > 1, automazioni))), [p, q] = lati.toSorted((m, n) => ORDINE.indexOf(m.tipo) - ORDINE.indexOf(n.tipo) || chiave(m).localeCompare(chiave(n))), k = `${chiave(p)} / ${chiave(q)}`;
       if (!gruppi.has(k)) gruppi.set(k, { chiave: k, lati: [p, q], casi: [] });
       gruppi.get(k).casi.push({ ...x, vince: chiave(lati[1]) === chiave(p) ? 0 : 1 });
     }
@@ -153,7 +154,7 @@ export function analizza(cambi, automazioni = [], opzioni = {}) {
     const ids = [...new Set(g.casi.map((c) => c.id))];
     return { chiave: g.chiave, lati, casi: g.casi.sort((a, b) => a.torna.quando - b.torna.quando), contatti: ids, dal: Math.min(...g.casi.map((c) => c.torna.quando)), al: Math.max(...g.casi.map((c) => c.torna.quando)) };
   }).sort((a, b) => b.contatti.length - a.contatti.length || b.casi.length - a.casi.length);
-  return { totale: per.size, cambi: nCambi, annullati: nAnnullati, contatti: contatti.size, conflitti, veloci: [...veloci.values()].flat(), per, tagliati: limite ? quanteRighe.filter((q) => q === limite).length : 0, dal: cambi.reduce((m, c) => Math.min(m, c.quando), Infinity), al: cambi.reduce((m, c) => Math.max(m, c.quando), -Infinity) };
+  return { totale: per.size + (o.altri || 0), cambi: nCambi, annullati: nAnnullati, contatti: contatti.size, conflitti, veloci: [...veloci.values()].flat(), per, tagliati: limite ? quanteRighe.filter((q) => q === limite).length : 0, dal: cambi.reduce((m, c) => Math.min(m, c.quando), Infinity), al: cambi.reduce((m, c) => Math.max(m, c.quando), -Infinity) };
 }
 
 // ---------- correggere ----------

@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import * as R from "../docs/regole.js";
 import * as A from "../docs/azienda.js";
+import * as D from "../docs/richieste.js";
 const { MINUTO, ORA, GIORNO } = R, T0 = Date.UTC(2026, 9, 5), auto = "AUTOMATION_PLATFORM enrollmentId:9;actionExecutionIndex:0";
 const cambi = (...r) => r.map(([id, valore, quando, chi]) => ({ id, nome: id, valore, quando: T0 + quando, autore: R.autore(chi) }));
 const lite = (id, n, a = auto, b = "INTEGRATION 77", passo = GIORNO) => [[id, "Luca", 0, "CRM_UI userId:1"], ...Array.from({ length: n }, (_, k) => [[id, "Anna", (k + 1) * passo, b], [id, "Luca", (k + 1) * passo + 2 * MINUTO, a]]).flat()];
@@ -85,4 +86,12 @@ test("storie a caso senza ritorni: nessun falso allarme", () => {
 test("la coda del vecchio conflitto non conta come conflitto nuovo", () => {
   const f = T0 + 19 * GIORNO, g = T0 + 10 * GIORNO, c = cambi(...Array.from({ length: 8 }, (_, k) => [...lite("k" + k, 9), ["k" + k, "Anna", 11 * GIORNO, "INTEGRATION 77"]]).flat()), k = R.confronta(c, [], g, f).conflitti[0];
   assert.deepEqual([k.dopo.casi, k.esito], [0, "fermato"]);
+});
+const vere = (o) => R.analizza(D.cambi("Squadra", "Utente"), [], { perValore: true, altri: D.TOTALE - D.TENUTE, ...o });
+test("dati veri: 714 richieste su 24.545 rimbalzano, soprattutto fra le squadre 20 e 70", () => {
+  const a = vere(), [c] = a.conflitti; assert.deepEqual([a.totale, a.contatti, a.annullati, a.conflitti.length], [24545, 714, 2051, 140]);
+  assert.deepEqual([c.lati.map((l) => l.nomi[0]), c.contatti.length, c.casi.length], [["Squadra 20", "Squadra 70"], 167, 408]); assert.equal(vere({ volte: 1 }).contatti, D.TENUTE); assert.equal(D.DURATE[2].quante, 714); assert.equal(D.DURATE.reduce((s, d) => s + d.quante, 0), D.TOTALE);
+});
+test("dati veri: ogni ritorno è scritto da un utente diverso, e rimette proprio la squadra di prima", () => {
+  for (const c of vere().conflitti) for (const x of c.casi) { assert.notEqual(x.tolto.autore.nome, x.torna.autore.nome); assert.equal(c.lati[x.vince].nomi[0], x.torna.valore); assert.equal(c.lati[1 - x.vince].nomi[0], x.tolto.valore); }
 });
