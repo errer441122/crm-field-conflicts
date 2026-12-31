@@ -1,51 +1,51 @@
-# Chi ha cambiato questo campo?
+🇮🇹 [Leggi in italiano](README.it.md)
 
-> **In English:** two programs connected to HubSpot sometimes write the same field and keep erasing each other, with no error shown. This page reads the field history HubSpot lets you download, finds the contacts involved, points you to what to check first, and tells you later whether the fix worked. It opens on 24,545 real support tickets from public data. No AI, nothing uploaded.
+# Who changed this field?
 
-**Per chi gestisce HubSpot**, quando un commerciale dice: «quel cliente era mio, adesso non lo è più».
+**For whoever looks after HubSpot**, when a salesperson says: "that customer was mine, and now they are not".
 
-Un esempio. Di notte il gestionale scrive che il commerciale di un cliente è Marco. Due minuti dopo un'automazione rimette Anna. Succede quasi ogni settimana, HubSpot non segnala errori e nessuno sa perché il nome cambia.
+An example. At night the ERP writes that a customer's salesperson is Marco. Two minutes later an automation puts Anna back. It happens almost every week, HubSpot shows no error, and nobody knows why the name keeps changing.
 
-![La pagina: una richiesta vera passa 11 volte fra le stesse due squadre in 5 settimane](assets/pagina.png)
+![The page: one real ticket moves 11 times between the same two teams in 5 weeks](assets/page-en.png)
 
-**[Apri la pagina](https://errer441122.github.io/crm-field-conflicts/)**: è già aperta su dati veri.
+**[Open the page](https://errer441122.github.io/crm-field-conflicts/?lang=en)**: it opens on real data.
 
-## Come si usa
+## How to use it
 
-1. **Scarica la storia del dato** da HubSpot. È un file con chi ha scritto ogni valore e quando.
-2. **Aprila nella pagina.** Il file resta nel tuo computer e in HubSpot non cambia niente.
-3. **Controlla chi scrive, poi verifica.** La pagina mostra chi scrive e che cosa controllare. A volte il file non dice quale automazione è stata: allora è solo un'ipotesi, e la pagina spiega come confermarla. Dopo la modifica ripeti, e ti dice se ha funzionato.
+1. **Download the history of the field** from HubSpot. It is a file that says who wrote each value, and when.
+2. **Open it in the page.** The file stays on your computer and nothing changes in HubSpot.
+3. **Look at who writes, then check.** The page shows who writes and what to check. Sometimes the file does not say which automation it was: then it is only a hypothesis, and the page explains how to confirm it. After the change, repeat: it tells you whether it worked.
 
-## Che cosa ha trovato nei dati veri
+## What it found in real data
 
-Un anno di modifiche al campo «squadra incaricata» in un'azienda informatica: dati pubblici e anonimi. Non è un CRM, ma il campo funziona come «commerciale assegnato».
+One year of changes to the "assigned team" field at an IT company: public, anonymous data. It is not a CRM, but the field works like "assigned salesperson".
 
-- **714 richieste su 24.545 rimbalzano** fra due squadre, per 2.051 ritorni in tutto. La coppia più frequente ne ha 167.
-- **Restano aperte di più:** 16,9 giorni, contro i 5,1 di quelle mai spostate (valori mediani). Non prova che la causa siano i passaggi: possono essere anche le più difficili.
+- **714 tickets out of 24,545 bounce** between two teams, 2,051 returns in all. The most frequent pair has 167 of them.
+- **They stay open longer:** 16.9 days, against 5.1 for tickets that never moved (medians). This does not prove that the moves are the cause: they may also be the hardest tickets.
 
-## E dopo la correzione?
+## And after the fix?
 
-In quei dati non risulta nessuna correzione. Questa parte si prova su un secondo esempio, **un'azienda inventata con HubSpot e numeri simulati**:
+Those data show no fix. This part runs on a second example, **an invented company with HubSpot and simulated numbers**:
 
-- **Quanto succede:** 38 clienti su 203, e il nome è tornato indietro 682 volte in 12 settimane.
-- **Chi è stato:** nel file HubSpot dice «automazione», ma non quale. La pagina esclude quelle che non possono essere state. Se ne resta una, la indica come ipotesi e chiede di confermarla nei registri di HubSpot. Se non basta, non consiglia modifiche: spiega prima come trovarla, con un cliente e un orario da cercare.
-- **Se ha funzionato:** correggere solo i nomi non basta, dopo due minuti vengono cambiati di nuovo. Fermato chi sbaglia, il problema è risolto per 24 clienti. La pagina dice anche che gli altri 14 cambiano ancora, e passa a quelli.
+- **How often it happens:** 38 customers out of 203, and the name went back 682 times in 12 weeks.
+- **Who did it:** in the file HubSpot says "automation", but not which one. The page rules out those that cannot have done it. If one is left, it shows it as a hypothesis and asks you to confirm it in HubSpot's logs. If that is not enough, it does not recommend a change: it first explains how to find the automation, with a customer and a time to look for.
+- **Whether it worked:** correcting only the names is not enough, because two minutes later they change again. Once the wrong writer is stopped, the problem is solved for 24 customers. The page also says that the other 14 still change, and moves on to those.
 
-![Risolto per 24 clienti, altri 14 cambiano ancora: il confronto fra prima e dopo](assets/prima-e-dopo.png)
+![Solved for 24 customers, 14 still changing: the comparison before and after](assets/before-and-after.png)
 
-## I limiti
+## Limits
 
-- **La prova su un account HubSpot di test è pronta ma non è ancora stata fatta.** Nessuna azienda ha ancora usato lo strumento.
-- Nei dati veri gli utenti sono numeri: non si sa se dietro c'è una persona o un programma.
-- HubSpot conserva gli ultimi 45 valori per i contatti e 20 per le aziende: i conflitti vecchi non si vedono.
-- HubSpot non descrive le colonne del suo file. Lo leggo in tre forme possibili, ma non l'ho ancora provato su un file vero.
-- Un valore che torna indietro a volte è voluto. Chi comanda sul campo lo decide una persona.
-- Esistono già strumenti vicini, per esempio mappe delle automazioni e copie della storia dei campi. Qui il punto è il controllo dopo la correzione.
+- **The trial on a HubSpot test account is ready but has not been run yet.** No company has used the tool so far.
+- In the real data, users are numbers: there is no way to know whether a person or a program is behind them.
+- HubSpot keeps the last 45 values for contacts and 20 for companies: old conflicts cannot be seen.
+- HubSpot does not describe the columns of its file. I read it in three possible shapes, but have not tried it on a real file yet.
+- A value that goes back is sometimes intended. A person decides who owns the field.
+- Similar tools exist, for example maps of automations and copies of field history. The point here is the check after the fix.
 
-## Per chi vuole guardare dentro
+## For those who want to look inside
 
-Una pagina sola, senza server: `docs/regole.js` contiene le regole, `docs/azienda.js` l'azienda inventata, `docs/richieste.js` le richieste vere. `node dati/prepara.mjs` le ricava dal file originale. `node --test` fa girare 23 prove, con casi che non sono conflitti e un HubSpot finto.
+One page, no server: `docs/regole.js` holds the rules, `docs/azienda.js` the invented company, `docs/richieste.js` the real tickets. `node dati/prepara.mjs` builds them from the original file. `node --test` runs 23 tests, including cases that are not conflicts and a fake HubSpot. File names and comments are in Italian.
 
-`node hubspot/prova.mjs` ripete l'esperimento con automazioni vere e 40 contatti inventati. Funziona solo in un account di test: altrove si ferma prima di scrivere. I permessi della chiave sono in cima al file.
+`node hubspot/prova.mjs` repeats the experiment with real automations and 40 invented contacts. It works only in a test account: anywhere else it stops before writing. The permissions the key needs are listed at the top of the file.
 
-Licenza MIT. Dati veri: Amaral, Fantinato, Peres (2018), [Incident management process enriched event log](https://doi.org/10.24432/C57S4H), UCI, licenza [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); qui c'è solo il campo «squadra incaricata», per le richieste tornate indietro almeno una volta. I caratteri Geist e Newsreader hanno le loro licenze in `docs/fonts/`.
+MIT licence. Real data: Amaral, Fantinato, Peres (2018), [Incident management process enriched event log](https://doi.org/10.24432/C57S4H), UCI, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); only the "assigned team" field is included here, for tickets that came back at least once. The Geist and Newsreader typefaces have their own licences in `docs/fonts/`.
